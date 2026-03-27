@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SureShip — Logistics Marketplace</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #12151c;
+    --surface2: #1a1e28;
+    --border: #252a38;
+    --accent: #f5a623;
+    --accent2: #ff6b35;
+    --blue: #3b82f6;
+    --green: #22c55e;
+    --red: #ef4444;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --radius: 14px;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100vh; overflow-x: hidden; }
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 18px 32px; border-bottom: 1px solid var(--border); background: rgba(10,12,16,0.92); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 100; }
+  .logo { font-family: var(--font-head); font-size: 22px; font-weight: 800; color: var(--accent); letter-spacing: -0.5px; }
+  .logo span { color: var(--text); }
+  .nav-links { display: flex; gap: 8px; align-items: center; }
+  .nav-btn { padding: 8px 18px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; font-family: var(--font-body); font-size: 14px; font-weight: 500; transition: all .2s; }
+  .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .nav-btn.primary { background: var(--accent); color: #0a0c10; border-color: var(--accent); }
+  .nav-btn.primary:hover { background: #e0951a; }
+  .role-badge { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .role-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  /* LANDING */
+  .hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; max-width: 1200px; margin: 0 auto; padding: 80px 32px; }
+  .hero-tag { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 100px; border: 1px solid rgba(245,166,35,0.3); background: rgba(245,166,35,0.08); font-size: 12px; font-weight: 500; color: var(--accent); margin-bottom: 24px; letter-spacing: 0.5px; }
+  h1 { font-family: var(--font-head); font-size: clamp(36px,5vw,62px); font-weight: 800; line-height: 1.05; letter-spacing: -2px; margin-bottom: 20px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .hero-desc { color: var(--muted); font-size: 16px; line-height: 1.7; max-width: 480px; margin-bottom: 16px; }
+  .demo-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; align-items: center; }
+  .demo-btn { padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--accent); font-size: 12px; cursor: pointer; font-family: var(--font-body); transition: all .2s; }
+  .demo-btn:hover { border-color: var(--accent); background: rgba(245,166,35,0.08); }
+  .hero-btns { display: flex; gap: 14px; flex-wrap: wrap; }
+  .btn { padding: 13px 28px; border-radius: 10px; border: none; font-family: var(--font-body); font-size: 15px; font-weight: 500; cursor: pointer; transition: all .2s; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-primary { background: var(--accent); color: #0a0c10; }
+  .btn-primary:hover { background: #e0951a; transform: translateY(-1px); }
+  .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .hero-visual { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 28px; }
+  .map-placeholder { background: linear-gradient(135deg, #12151c 0%, #1a2035 100%); border-radius: 12px; height: 260px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; border: 1px solid var(--border); }
+  .map-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(59,130,246,0.05) 1px, transparent 1px), linear-gradient(90deg,rgba(59,130,246,0.05) 1px, transparent 1px); background-size: 40px 40px; }
+  .route-line { position: absolute; width: 70%; height: 2px; background: linear-gradient(90deg, var(--green), var(--accent), var(--accent2)); top: 50%; left: 15%; transform: translateY(-50%); border-radius: 2px; }
+  .route-line::before, .route-line::after { content: ''; position: absolute; width: 14px; height: 14px; border-radius: 50%; top: 50%; transform: translateY(-50%); border: 2px solid var(--bg); }
+  .route-line::before { background: var(--green); left: -7px; }
+  .route-line::after { background: var(--accent2); right: -7px; }
+  .truck-anim { position: absolute; font-size: 28px; top: 50%; left: 50%; transform: translate(-50%,-50%); animation: truckMove 3s ease-in-out infinite alternate; filter: drop-shadow(0 0 12px rgba(245,166,35,0.6)); }
+  @keyframes truckMove { 0% { left: 25%; } 100% { left: 75%; } }
+  .stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-top: 16px; }
+  .stat-card { background: var(--surface2); border-radius: 10px; padding: 14px; border: 1px solid var(--border); text-align: center; }
+  .stat-val { font-family: var(--font-head); font-size: 22px; font-weight: 700; color: var(--accent); }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .features-section { max-width: 1200px; margin: 0 auto; padding: 60px 32px; }
+  .section-tag { font-size: 12px; letter-spacing: 2px; color: var(--accent); font-weight: 600; text-transform: uppercase; margin-bottom: 12px; }
+  h2 { font-family: var(--font-head); font-size: 36px; font-weight: 800; letter-spacing: -1px; margin-bottom: 40px; }
+  .features-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; }
+  .feature-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; transition: border-color .2s, transform .2s; }
+  .feature-card:hover { border-color: var(--accent); transform: translateY(-3px); }
+  .feat-icon { width: 44px; height: 44px; border-radius: 10px; background: rgba(245,166,35,0.12); border: 1px solid rgba(245,166,35,0.2); display: flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: 16px; }
+  .feat-title { font-family: var(--font-head); font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .feat-desc { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  /* AUTH */
+  #auth { align-items: center; justify-content: center; background: var(--bg); padding: 40px 20px; }
+  .auth-card { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 36px; }
+  .auth-title { font-family: var(--font-head); font-size: 26px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 6px; }
+  .auth-sub { font-size: 14px; color: var(--muted); margin-bottom: 28px; }
+  .role-tabs { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 24px; }
+  .role-tab { padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; font-weight: 500; font-family: var(--font-body); text-align: center; transition: all .2s; }
+  .role-tab.active { border-color: var(--accent); background: rgba(245,166,35,0.1); color: var(--accent); }
+  .role-tab-icon { font-size: 18px; display: block; margin-bottom: 4px; }
+  .form-group { margin-bottom: 16px; }
+  label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 6px; }
+  input, select { width: 100%; padding: 12px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: var(--font-body); font-size: 14px; outline: none; transition: border-color .2s; }
+  input:focus, select:focus { border-color: var(--accent); }
+  select option { background: var(--surface2); }
+  .otp-row { display: flex; gap: 8px; }
+  .otp-row input { flex: 1; }
+  .otp-btn { padding: 12px 16px; white-space: nowrap; font-size: 13px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--accent); cursor: pointer; font-family: var(--font-body); transition: all .2s; }
+  .otp-btn:hover { border-color: var(--accent); }
+  .btn-full { width: 100%; padding: 14px; border-radius: 10px; background: var(--accent); border: none; color: #0a0c10; font-family: var(--font-head); font-size: 16px; font-weight: 700; cursor: pointer; transition: all .2s; margin-top: 8px; }
+  .btn-full:hover { background: #e0951a; }
+  .auth-switch { text-align: center; font-size: 13px; color: var(--muted); margin-top: 18px; }
+  .auth-switch a { color: var(--accent); cursor: pointer; }
+  /* DASHBOARD LAYOUT */
+  .dash-layout { display: grid; grid-template-columns: 260px 1fr; min-height: calc(100vh - 65px); }
+  .sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 24px 16px; }
+  .sidebar-section { margin-bottom: 28px; }
+  .sidebar-label { font-size: 10px; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; font-weight: 600; padding: 0 8px; margin-bottom: 8px; }
+  .sidebar-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; color: var(--muted); transition: all .15s; border: 1px solid transparent; }
+  .sidebar-item:hover { background: var(--surface2); color: var(--text); }
+  .sidebar-item.active { background: rgba(245,166,35,0.1); border-color: rgba(245,166,35,0.2); color: var(--accent); }
+  .dash-main { padding: 32px; overflow-y: auto; }
+  .dash-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+  .dash-greeting { font-family: var(--font-head); font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
+  .dash-greeting span { color: var(--accent); }
+  .kpi-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 28px; }
+  .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .kpi-val { font-family: var(--font-head); font-size: 28px; font-weight: 800; }
+  .kpi-val.green { color: var(--green); }
+  .kpi-val.accent { color: var(--accent); }
+  .kpi-val.blue { color: var(--blue); }
+  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .content-panels { display: grid; grid-template-columns: 1fr 360px; gap: 20px; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .panel-head { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .panel-title { font-family: var(--font-head); font-size: 16px; font-weight: 700; }
+  .panel-body { padding: 20px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-grid .full { grid-column: 1/-1; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11px; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  td { padding: 12px; font-size: 13px; border-bottom: 1px solid rgba(37,42,56,0.5); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 100px; font-size: 11px; font-weight: 500; }
+  .badge-green { background: rgba(34,197,94,0.12); color: var(--green); }
+  .badge-yellow { background: rgba(245,166,35,0.12); color: var(--accent); }
+  .badge-blue { background: rgba(59,130,246,0.12); color: var(--blue); }
+  .badge-red { background: rgba(239,68,68,0.12); color: var(--red); }
+  .badge-gray { background: rgba(107,114,128,0.12); color: var(--muted); }
+  .driver-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: border-color .2s; }
+  .driver-card:hover { border-color: var(--accent); }
+  .driver-avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .driver-info { flex: 1; }
+  .driver-name { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .driver-meta { font-size: 12px; color: var(--muted); }
+  .driver-price { font-family: var(--font-head); font-size: 16px; font-weight: 700; color: var(--green); }
+  .track-map { background: linear-gradient(135deg, #0f1420 0%, #1a2035 100%); border-radius: 10px; height: 220px; position: relative; overflow: hidden; margin-bottom: 16px; border: 1px solid var(--border); }
+  .track-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px), linear-gradient(90deg,rgba(59,130,246,0.04) 1px, transparent 1px); background-size: 30px 30px; }
+  .track-route { position: absolute; top: 50%; left: 10%; right: 10%; height: 3px; background: linear-gradient(90deg, var(--green), var(--accent)); transform: translateY(-50%); border-radius: 3px; }
+  .track-truck { position: absolute; top: 50%; left: 45%; transform: translate(-50%,-50%); font-size: 26px; animation: trackAnim 4s ease-in-out infinite alternate; filter: drop-shadow(0 0 10px rgba(245,166,35,0.5)); }
+  @keyframes trackAnim { 0% { left: 12%; } 100% { left: 80%; } }
+  .track-label { position: absolute; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--muted); font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .track-origin { left: 12px; }
+  .track-dest { right: 12px; }
+  .track-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--bg); }
+  .track-dot.g { background: var(--green); }
+  .track-dot.r { background: var(--accent2); }
+  .track-steps { display: flex; flex-direction: column; gap: 10px; }
+  .track-step { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+  .step-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .step-done { background: var(--green); }
+  .step-active { background: var(--accent); box-shadow: 0 0 8px rgba(245,166,35,0.6); }
+  .step-pending { background: var(--border); }
+  .step-label { flex: 1; }
+  .step-time { font-size: 11px; color: var(--muted); }
+  /* DRIVER */
+  .loads-list { display: flex; flex-direction: column; gap: 14px; }
+  .load-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; transition: border-color .2s; }
+  .load-card:hover { border-color: rgba(245,166,35,0.4); }
+  .load-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+  .load-id { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .load-route { font-family: var(--font-head); font-size: 15px; font-weight: 700; }
+  .load-price { font-family: var(--font-head); font-size: 20px; font-weight: 800; color: var(--green); }
+  .load-details { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .load-detail { font-size: 12px; color: var(--muted); }
+  .load-actions { display: flex; gap: 10px; }
+  .btn-sm { padding: 8px 16px; border-radius: 7px; font-size: 13px; font-weight: 500; font-family: var(--font-body); cursor: pointer; border: none; transition: all .2s; }
+  .btn-accept { background: var(--green); color: #0a0c10; }
+  .btn-accept:hover { background: #1da84e; }
+  .btn-bid { background: var(--surface2); color: var(--text); border: 1px solid var(--border) !important; border: none; }
+  .btn-bid:hover { border-color: var(--accent) !important; color: var(--accent); }
+  .earnings-chart { display: flex; align-items: flex-end; gap: 8px; height: 120px; padding: 12px 0; }
+  .bar-wrap { display: flex; flex-direction: column; align-items: center; flex: 1; gap: 4px; height: 100%; justify-content: flex-end; }
+  .bar { width: 100%; border-radius: 4px 4px 0 0; background: linear-gradient(to top, rgba(245,166,35,0.7), rgba(245,166,35,0.2)); border: 1px solid rgba(245,166,35,0.3); transition: background .3s; }
+  .bar:hover { background: linear-gradient(to top, var(--accent), rgba(245,166,35,0.5)); }
+  .bar-label { font-size: 9px; color: var(--muted); }
+  /* ADMIN */
+  .admin-panels { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+  .activity-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .activity-item:last-child { border-bottom: none; }
+  .act-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .act-green { background: rgba(34,197,94,0.12); }
+  .act-blue { background: rgba(59,130,246,0.12); }
+  .act-yellow { background: rgba(245,166,35,0.12); }
+  .act-red { background: rgba(239,68,68,0.12); }
+  .act-title { font-weight: 500; margin-bottom: 2px; }
+  .act-time { font-size: 11px; color: var(--muted); }
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; z-index: 999; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 32px; width: 400px; max-width: 95vw; transform: scale(0.95); transition: transform .2s; }
+  .modal-overlay.open .modal { transform: scale(1); }
+  .modal-title { font-family: var(--font-head); font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+  .modal-sub { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+  .pay-amount { font-family: var(--font-head); font-size: 36px; font-weight: 800; color: var(--accent); margin-bottom: 8px; }
+  .pay-methods { display: flex; gap: 10px; margin-bottom: 20px; }
+  .pay-method { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); cursor: pointer; text-align: center; font-size: 12px; font-weight: 500; transition: all .2s; }
+  .pay-method:hover, .pay-method.sel { border-color: var(--accent); color: var(--accent); background: rgba(245,166,35,0.08); }
+  .pay-icon { font-size: 20px; display: block; margin-bottom: 4px; }
+  .modal-close { float: right; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 18px; margin-top: -8px; }
+  /* TOAST */
+  .toast { position: fixed; bottom: 24px; right: 24px; z-index: 9999; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 20px; font-size: 14px; color: var(--text); box-shadow: 0 8px 32px rgba(0,0,0,0.4); transform: translateY(100px); opacity: 0; transition: all .3s; max-width: 320px; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-left: 3px solid var(--green); }
+  .toast.error { border-left: 3px solid var(--red); }
+  .toast.info { border-left: 3px solid var(--accent); }
+  /* MISC */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; }
+  .live-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--green); }
+  .live-dot::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .tag-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 100px; font-size: 11px; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+  .progress-bar { height: 4px; background: var(--border); border-radius: 4px; overflow: hidden; margin-top: 8px; }
+  .progress-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .mb-16 { margin-bottom: 16px; }
+  .mt-8 { margin-top: 8px; }
+  @media (max-width: 900px) {
+    .hero-grid { grid-template-columns: 1fr; padding: 40px 20px; }
+    .hero-visual { display: none; }
+    .features-grid { grid-template-columns: 1fr 1fr; }
+    .dash-layout { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .kpi-row { grid-template-columns: repeat(2,1fr); }
+    .content-panels, .admin-panels, .form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div id="landing" class="screen active">
+  <nav>
+    <div class="logo">Sure<span>Ship</span></div>
+    <div class="nav-links">
+      <button class="nav-btn" onclick="showScreen('auth','login')">Log In</button>
+      <button class="nav-btn primary" onclick="showScreen('auth','register')">Get Started</button>
+    </div>
+  </nav>
+  <div class="hero-grid">
+    <div>
+      <div class="hero-tag">🚛 India's Fastest Logistics Marketplace</div>
+      <h1>Move Goods with <em>Confidence</em></h1>
+      <p class="hero-desc">Connect with thousands of verified truck drivers and fleet owners. Post loads, get instant bids, track live, pay securely.</p>
+      <div class="demo-row">
+        <span style="font-size:12px;color:var(--muted);">Quick demo:</span>
+        <button class="demo-btn" onclick="quickLogin('customer')">📦 Customer View</button>
+        <button class="demo-btn" onclick="quickLogin('driver')">🚛 Driver View</button>
+        <button class="demo-btn" onclick="quickLogin('admin')">⚙️ Admin View</button>
+      </div>
+      <div class="hero-btns">
+        <button class="btn btn-primary" onclick="showScreen('auth','register')">📦 Ship Now</button>
+        <button class="btn btn-outline" onclick="quickLogin('driver')">🚛 Drive &amp; Earn</button>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="map-placeholder">
+        <div class="map-grid"></div>
+        <div class="route-line"></div>
+        <div class="truck-anim">🚛</div>
+        <div style="position:absolute;top:12px;left:12px;font-size:11px;color:var(--green);background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.2);padding:4px 10px;border-radius:6px;">● LIVE</div>
+        <div style="position:absolute;bottom:12px;left:12px;font-size:11px;color:var(--muted)">Mumbai</div>
+        <div style="position:absolute;bottom:12px;right:12px;font-size:11px;color:var(--muted)">Pune</div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-val">12K+</div><div class="stat-label">Verified Drivers</div></div>
+        <div class="stat-card"><div class="stat-val">98%</div><div class="stat-label">On-Time Rate</div></div>
+        <div class="stat-card"><div class="stat-val">₹2Cr+</div><div class="stat-label">Paid Out</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="features-section">
+    <div class="section-tag">Why SureShip</div>
+    <h2>Everything you need to ship smarter</h2>
+    <div class="features-grid">
+      <div class="feature-card"><div class="feat-icon">📍</div><div class="feat-title">Live GPS Tracking</div><div class="feat-desc">Real-time location updates every 30 seconds. Know exactly where your shipment is, always.</div></div>
+      <div class="feature-card"><div class="feat-icon">🤖</div><div class="feat-title">AI-Based Pricing</div><div class="feat-desc">Smart pricing engine analyzes route, weight, and demand to give you the best rate instantly.</div></div>
+      <div class="feature-card"><div class="feat-icon">🔒</div><div class="feat-title">Secure Payments</div><div class="feat-desc">Razorpay-powered payments with escrow hold. Pay only when delivery is confirmed.</div></div>
+      <div class="feature-card"><div class="feat-icon">⚡</div><div class="feat-title">Instant Matching</div><div class="feat-desc">Get matched with available drivers in under 2 minutes using our smart dispatch system.</div></div>
+      <div class="feature-card"><div class="feat-icon">📱</div><div class="feat-title">OTP Verified Drivers</div><div class="feat-desc">Every driver is verified with Aadhaar, PAN, and RC documents before they go live.</div></div>
+      <div class="feature-card"><div class="feat-icon">📊</div><div class="feat-title">GST Invoicing</div><div class="feat-desc">Automatic GST-compliant invoices generated for every booking, ready for your accounts.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH -->
+<div id="auth" class="screen">
+  <nav>
+    <div class="logo">Sure<span>Ship</span></div>
+    <button class="nav-btn" onclick="showScreen('landing')">← Back</button>
+  </nav>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:40px 20px;">
+    <div class="auth-card">
+      <div class="auth-title" id="auth-title">Create Account</div>
+      <div class="auth-sub" id="auth-sub">Join India's fastest logistics network</div>
+      <div class="role-tabs">
+        <button class="role-tab active" onclick="setRole('customer',this)"><span class="role-tab-icon">📦</span>Customer</button>
+        <button class="role-tab" onclick="setRole('driver',this)"><span class="role-tab-icon">🚛</span>Driver</button>
+        <button class="role-tab" onclick="setRole('admin',this)"><span class="role-tab-icon">⚙️</span>Admin</button>
+      </div>
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="auth-name" placeholder="Rajesh Kumar" />
+      </div>
+      <div class="form-group">
+        <label>Mobile Number</label>
+        <div class="otp-row">
+          <input type="tel" id="auth-phone" placeholder="+91 98765 43210" />
+          <button class="otp-btn" onclick="sendOTP()">Send OTP</button>
+        </div>
+      </div>
+      <div class="form-group" id="otp-group" style="display:none;">
+        <label>Enter OTP</label>
+        <input type="text" id="auth-otp" placeholder="• • • • • •" maxlength="6" />
+      </div>
+      <div id="driver-fields" style="display:none;">
+        <div class="form-group">
+          <label>Truck Type</label>
+          <select><option>Mini Truck (up to 1 ton)</option><option>Medium Truck (1–5 ton)</option><option>Heavy Truck (5–20 ton)</option><option>Trailer (20+ ton)</option></select>
+        </div>
+        <div class="form-group">
+          <label>Truck Number</label>
+          <input type="text" placeholder="MH 12 AB 1234" />
+        </div>
+      </div>
+      <button class="btn-full" id="auth-btn" onclick="doAuth()">Send OTP to Verify</button>
+      <div class="auth-switch" id="auth-switch">Already have an account? <a onclick="toggleAuthMode()">Log In</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- CUSTOMER DASHBOARD -->
+<div id="customer-dash" class="screen">
+  <nav>
+    <div class="logo">Sure<span>Ship</span></div>
+    <div class="role-badge"><div class="role-dot"></div>Customer — Priya Sharma</div>
+    <div class="nav-links">
+      <button class="nav-btn" onclick="showScreen('landing')">Log Out</button>
+    </div>
+  </nav>
+  <div class="dash-layout">
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Main</div>
+        <div class="sidebar-item active" onclick="switchTab('c','c-overview',this)"><span>🏠</span>Overview</div>
+        <div class="sidebar-item" onclick="switchTab('c','c-post',this)"><span>➕</span>Post Shipment</div>
+        <div class="sidebar-item" onclick="switchTab('c','c-track',this)"><span>📍</span>Track Shipment</div>
+        <div class="sidebar-item" onclick="switchTab('c','c-bookings',this)"><span>📋</span>My Bookings</div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Account</div>
+        <div class="sidebar-item" onclick="openPayModal()"><span>💳</span>Payments</div>
+        <div class="sidebar-item"><span>⭐</span>Reviews</div>
+        <div class="sidebar-item"><span>📄</span>GST Invoices</div>
+      </div>
+    </div>
+    <div class="dash-main">
+      <!-- OVERVIEW -->
+      <div id="c-overview" class="tab-c">
+        <div class="dash-header">
+          <div class="dash-greeting">Good morning, <span>Priya</span> 👋</div>
+          <button class="btn btn-primary" style="font-size:13px;padding:10px 18px;" onclick="switchTab('c','c-post',null)">+ Post Shipment</button>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi-card"><div class="kpi-label">Total Shipments</div><div class="kpi-val accent">24</div><div class="kpi-sub">All time</div></div>
+          <div class="kpi-card"><div class="kpi-label">Active Bookings</div><div class="kpi-val blue">2</div><div class="kpi-sub">In transit</div></div>
+          <div class="kpi-card"><div class="kpi-label">Total Spent</div><div class="kpi-val">₹1.8L</div><div class="kpi-sub">This year</div></div>
+          <div class="kpi-card"><div class="kpi-label">Avg. Rating Given</div><div class="kpi-val green">4.7⭐</div><div class="kpi-sub">To drivers</div></div>
+        </div>
+        <div class="content-panels">
+          <div>
+            <div class="panel mb-16">
+              <div class="panel-head"><div class="panel-title">Recent Bookings</div><span class="live-dot">Live</span></div>
+              <div class="panel-body" style="padding:0;">
+                <table>
+                  <thead><tr><th>ID</th><th>Route</th><th>Driver</th><th>Status</th><th>Amount</th></tr></thead>
+                  <tbody>
+                    <tr><td>#SS1042</td><td>Mumbai→Pune</td><td>Raju B.</td><td><span class="badge badge-green">Delivered</span></td><td>₹4,200</td></tr>
+                    <tr><td>#SS1041</td><td>Nashik→Mumbai</td><td>Dinesh K.</td><td><span class="badge badge-blue">In Transit</span></td><td>₹6,800</td></tr>
+                    <tr><td>#SS1040</td><td>Pune→Nagpur</td><td>TBD</td><td><span class="badge badge-yellow">Bidding</span></td><td>₹9,400</td></tr>
+                    <tr><td>#SS1039</td><td>Mumbai→Nashik</td><td>Vijay M.</td><td><span class="badge badge-green">Delivered</span></td><td>₹3,100</td></tr>
+                    <tr><td>#SS1038</td><td>Aurangabad→Pune</td><td>—</td><td><span class="badge badge-gray">Cancelled</span></td><td>—</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="panel">
+              <div class="panel-head"><div class="panel-title">Live Tracking</div><span class="badge badge-blue">SS1041</span></div>
+              <div class="panel-body">
+                <div class="track-map">
+                  <div class="track-grid"></div>
+                  <div class="track-route"></div>
+                  <div class="track-truck">🚛</div>
+                  <div class="track-label track-origin"><div class="track-dot g"></div>Nashik</div>
+                  <div class="track-label track-dest"><div class="track-dot r"></div>Mumbai</div>
+                </div>
+                <div class="track-steps">
+                  <div class="track-step"><div class="step-dot step-done"></div><div class="step-label">Pickup confirmed</div><div class="step-time">9:00 AM</div></div>
+                  <div class="track-step"><div class="step-dot step-done"></div><div class="step-label">Goods loaded</div><div class="step-time">9:30 AM</div></div>
+                  <div class="track-step"><div class="step-dot step-active"></div><div class="step-label">In transit — 68 km to go</div><div class="step-time">Now</div></div>
+                  <div class="track-step"><div class="step-dot step-pending"></div><div class="step-label">Delivery at destination</div><div class="step-time">~2:30 PM</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- POST SHIPMENT -->
+      <div id="c-post" class="tab-c" style="display:none;">
+        <div class="dash-header"><div class="dash-greeting">Post a <span>Shipment</span></div></div>
+        <div style="display:grid;grid-template-columns:1fr 340px;gap:20px;flex-wrap:wrap;">
+          <div class="panel">
+            <div class="panel-head"><div class="panel-title">Shipment Details</div></div>
+            <div class="panel-body">
+              <div class="form-grid">
+                <div class="form-group"><label>📍 Pickup Location</label><input type="text" placeholder="Enter pickup city or address" /></div>
+                <div class="form-group"><label>🏁 Drop Location</label><input type="text" placeholder="Enter drop city or address" /></div>
+                <div class="form-group"><label>Load Type</label><select><option>Electronics</option><option>FMCG / Grocery</option><option>Construction Material</option><option>Machinery</option><option>Agricultural Produce</option></select></div>
+                <div class="form-group"><label>Weight (in tons)</label><input type="number" placeholder="e.g. 5" /></div>
+                <div class="form-group"><label>Preferred Truck Type</label><select><option>Any Available</option><option>Mini Truck</option><option>Medium Truck</option><option>Heavy Truck</option><option>Trailer</option></select></div>
+                <div class="form-group"><label>Pickup Date &amp; Time</label><input type="datetime-local" /></div>
+                <div class="form-group full"><label>Special Instructions (optional)</label><input type="text" placeholder="e.g. Fragile items, handle with care" /></div>
+              </div>
+              <button class="btn-full mt-8" onclick="postLoad()">🔍 Find Available Trucks</button>
+            </div>
+          </div>
+          <div>
+            <div class="panel mb-16">
+              <div class="panel-head"><div class="panel-title">🤖 AI Price Estimate</div></div>
+              <div class="panel-body">
+                <div style="font-size:13px;color:var(--muted);margin-bottom:8px;">Based on route &amp; load:</div>
+                <div style="font-family:var(--font-head);font-size:32px;font-weight:800;color:var(--accent);">₹6,200</div>
+                <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Estimated market rate</div>
+                <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
+                  <div class="flex-between"><span style="color:var(--muted)">Base fare</span><span>₹4,800</span></div>
+                  <div class="flex-between"><span style="color:var(--muted)">Fuel surcharge</span><span>₹900</span></div>
+                  <div class="flex-between"><span style="color:var(--muted)">Platform fee (5%)</span><span>₹310</span></div>
+                  <div class="flex-between"><span style="color:var(--muted)">GST (18%)</span><span>₹190</span></div>
+                  <div class="divider"></div>
+                  <div class="flex-between" style="font-weight:600;"><span>Total</span><span style="color:var(--accent)">₹6,200</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div class="panel-title">Top Drivers Nearby</div></div>
+              <div class="panel-body">
+                <div class="driver-card" onclick="openPayModal()">
+                  <div class="driver-avatar">🚛</div>
+                  <div class="driver-info"><div class="driver-name">Rajesh Patil</div><div class="driver-meta">Heavy · 12T · MH12XY4321</div><div style="font-size:12px;color:var(--accent)">⭐ 4.8 · 340 trips</div></div>
+                  <div class="driver-price">₹5,900</div>
+                </div>
+                <div class="driver-card" onclick="openPayModal()">
+                  <div class="driver-avatar">🚚</div>
+                  <div class="driver-info"><div class="driver-name">Suresh Mane</div><div class="driver-meta">Medium · 5T · MH04AB9988</div><div style="font-size:12px;color:var(--accent)">⭐ 4.6 · 198 trips</div></div>
+                  <div class="driver-price">₹6,400</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRACK -->
+      <div id="c-track" class="tab-c" style="display:none;">
+        <div class="dash-header"><div class="dash-greeting">Track <span>Shipment</span></div></div>
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title">Live Tracking — SS1041</div><span class="live-dot">Updating</span></div>
+          <div class="panel-body">
+            <div class="track-map" style="height:300px;">
+              <div class="track-grid"></div>
+              <div class="track-route" style="top:40%"></div>
+              <div class="track-truck" style="font-size:32px;top:40%">🚛</div>
+              <div class="track-label track-origin" style="top:40%"><div class="track-dot g"></div>Nashik</div>
+              <div class="track-label track-dest" style="top:40%"><div class="track-dot r"></div>Mumbai</div>
+              <div style="position:absolute;top:12px;right:12px;display:flex;gap:8px;">
+                <div style="background:rgba(0,0,0,0.5);border-radius:6px;padding:6px 10px;font-size:11px;">68 km remaining</div>
+                <div style="background:rgba(0,0,0,0.5);border-radius:6px;padding:6px 10px;font-size:11px;color:var(--green)">ETA: 2:30 PM</div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px;">
+              <div class="kpi-card"><div class="kpi-label">Driver</div><div style="font-size:15px;font-weight:600;margin-top:4px;">Dinesh Kumar</div><div class="kpi-sub">⭐ 4.7</div></div>
+              <div class="kpi-card"><div class="kpi-label">Speed</div><div class="kpi-val blue">68 km/h</div><div class="kpi-sub">NH-3</div></div>
+              <div class="kpi-card"><div class="kpi-label">Cargo Temp</div><div class="kpi-val green">22°C</div><div class="kpi-sub">Normal</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOOKINGS -->
+      <div id="c-bookings" class="tab-c" style="display:none;">
+        <div class="dash-header"><div class="dash-greeting">My <span>Bookings</span></div></div>
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title">All Bookings</div></div>
+          <div class="panel-body" style="padding:0;">
+            <table>
+              <thead><tr><th>ID</th><th>Route</th><th>Date</th><th>Driver</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                <tr><td>#SS1042</td><td>Mumbai→Pune</td><td>Mar 25</td><td>Raju B.</td><td>₹4,200</td><td><span class="badge badge-green">Delivered</span></td><td><button class="btn-sm btn-bid" onclick="showToast('Invoice downloaded!','success')">Invoice</button></td></tr>
+                <tr><td>#SS1041</td><td>Nashik→Mumbai</td><td>Mar 27</td><td>Dinesh K.</td><td>₹6,800</td><td><span class="badge badge-blue">In Transit</span></td><td><button class="btn-sm btn-bid" onclick="switchTab('c','c-track',null)">Track</button></td></tr>
+                <tr><td>#SS1040</td><td>Pune→Nagpur</td><td>Mar 27</td><td>TBD</td><td>₹9,400</td><td><span class="badge badge-yellow">Bidding</span></td><td><button class="btn-sm btn-accept" onclick="showToast('Bid accepted!','success')">Accept</button></td></tr>
+                <tr><td>#SS1039</td><td>Mumbai→Nashik</td><td>Mar 20</td><td>Vijay M.</td><td>₹3,100</td><td><span class="badge badge-green">Delivered</span></td><td><button class="btn-sm btn-bid">Rate</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DRIVER DASHBOARD -->
+<div id="driver-dash" class="screen">
+  <nav>
+    <div class="logo">Sure<span>Ship</span></div>
+    <div class="role-badge"><div class="role-dot"></div>Driver — Rajesh Patil</div>
+    <div class="nav-links">
+      <span style="font-size:13px;color:var(--muted);">Online</span>
+      <div style="width:40px;height:22px;background:var(--green);border-radius:11px;cursor:pointer;position:relative;border:2px solid rgba(34,197,94,0.3);flex-shrink:0;"><div style="width:16px;height:16px;background:#fff;border-radius:50%;position:absolute;right:1px;top:1px;"></div></div>
+      <button class="nav-btn" onclick="showScreen('landing')">Log Out</button>
+    </div>
+  </nav>
+  <div class="dash-layout">
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Main</div>
+        <div class="sidebar-item active" onclick="switchTab('d','d-loads',this)"><span>📋</span>Available Loads</div>
+        <div class="sidebar-item" onclick="switchTab('d','d-active',this)"><span>🚛</span>Active Trip</div>
+        <div class="sidebar-item" onclick="switchTab('d','d-earnings',this)"><span>💰</span>Earnings</div>
+        <div class="sidebar-item" onclick="switchTab('d','d-history',this)"><span>📅</span>Trip History</div>
+      </div>
+      <div style="padding:16px;background:var(--surface2);border-radius:10px;border:1px solid var(--border);margin:0 8px;">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Today's Earnings</div>
+        <div style="font-family:var(--font-head);font-size:24px;font-weight:800;color:var(--green);">₹2,400</div>
+        <div style="font-size:11px;color:var(--muted);">2 trips completed</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:60%"></div></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">₹2,400 / ₹4,000 goal</div>
+      </div>
+    </div>
+    <div class="dash-main">
+      <!-- AVAILABLE LOADS -->
+      <div id="d-loads" class="tab-d">
+        <div class="dash-header">
+          <div class="dash-greeting">Available <span>Loads</span></div>
+          <span class="live-dot">Real-time</span>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi-card"><div class="kpi-label">Loads Near You</div><div class="kpi-val accent">8</div></div>
+          <div class="kpi-card"><div class="kpi-label">Avg. Payout Today</div><div class="kpi-val green">₹5,800</div></div>
+          <div class="kpi-card"><div class="kpi-label">Your Rating</div><div class="kpi-val">⭐ 4.8</div></div>
+          <div class="kpi-card"><div class="kpi-label">Trips This Month</div><div class="kpi-val blue">18</div></div>
+        </div>
+        <div class="loads-list">
+          <div class="load-card">
+            <div class="load-header"><div><div class="load-id">#LD-9821 · 5 min ago</div><div class="load-route">Mumbai → Pune</div></div><div class="load-price">₹5,200</div></div>
+            <div class="load-details"><div class="load-detail">📦 Electronics · 3T</div><div class="load-detail">🚛 Heavy Truck</div><div class="load-detail">📍 8 km from you</div><div class="load-detail">📅 Today 2:00 PM</div></div>
+            <div class="load-actions"><button class="btn-sm btn-accept" onclick="showToast('✅ Load accepted! Navigate to pickup.','success')">✓ Accept</button><button class="btn-sm btn-bid" onclick="showToast('💬 Bid of ₹4,800 submitted','info')">Place Bid</button></div>
+          </div>
+          <div class="load-card">
+            <div class="load-header"><div><div class="load-id">#LD-9820 · 18 min ago</div><div class="load-route">Nashik → Aurangabad</div></div><div class="load-price">₹7,800</div></div>
+            <div class="load-details"><div class="load-detail">🌾 Agri Produce · 8T</div><div class="load-detail">🚛 Heavy Truck</div><div class="load-detail">📍 22 km from you</div><div class="load-detail">📅 Tomorrow 8:00 AM</div></div>
+            <div class="load-actions"><button class="btn-sm btn-accept" onclick="showToast('✅ Load accepted!','success')">✓ Accept</button><button class="btn-sm btn-bid" onclick="showToast('💬 Bid submitted','info')">Place Bid</button></div>
+          </div>
+          <div class="load-card">
+            <div class="load-header"><div><div class="load-id">#LD-9819 · 32 min ago</div><div class="load-route">Pune → Nagpur</div></div><div class="load-price">₹12,400</div></div>
+            <div class="load-details"><div class="load-detail">⚙️ Machinery · 15T</div><div class="load-detail">🚛 Trailer</div><div class="load-detail">📍 35 km from you</div><div class="load-detail">📅 Mar 28 6:00 AM</div></div>
+            <div class="load-actions"><button class="btn-sm btn-accept" onclick="showToast('✅ Load accepted!','success')">✓ Accept</button><button class="btn-sm btn-bid">Place Bid</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTIVE TRIP -->
+      <div id="d-active" class="tab-d" style="display:none;">
+        <div class="dash-header"><div class="dash-greeting">Active <span>Trip</span></div></div>
+        <div style="display:grid;grid-template-columns:1fr 300px;gap:20px;">
+          <div>
+            <div class="panel mb-16">
+              <div class="panel-head"><div class="panel-title">Current Job — #LD-9818</div><span class="badge badge-blue">In Transit</span></div>
+              <div class="panel-body">
+                <div class="track-map" style="height:240px;">
+                  <div class="track-grid"></div><div class="track-route"></div>
+                  <div class="track-truck">🚛</div>
+                  <div class="track-label track-origin"><div class="track-dot g"></div>Mumbai</div>
+                  <div class="track-label track-dest"><div class="track-dot r"></div>Pune</div>
+                </div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div class="panel-title">Update Trip Status</div></div>
+              <div class="panel-body" style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button class="btn-sm btn-bid" onclick="showToast('Status: At Pickup','info')">📍 At Pickup</button>
+                <button class="btn-sm btn-bid" onclick="showToast('Status: Goods Loaded','info')">📦 Goods Loaded</button>
+                <button class="btn-sm btn-accept" onclick="showToast('Trip started! GPS ON','success')">🚛 Start Trip</button>
+                <button class="btn-sm btn-bid" onclick="showToast('Break logged','info')">☕ Break Stop</button>
+                <button class="btn-sm" style="background:var(--green);color:#0a0c10;border-radius:7px;" onclick="showToast('✅ Delivery confirmed!','success')">✓ Mark Delivered</button>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div class="panel-title">Job Details</div></div>
+            <div class="panel-body">
+              <div style="display:flex;flex-direction:column;gap:12px;font-size:13px;">
+                <div><div class="kpi-label">Customer</div><div style="font-weight:600;">Priya Sharma</div></div>
+                <div><div class="kpi-label">Load</div><div>FMCG / 5 Tons</div></div>
+                <div><div class="kpi-label">Pickup</div><div>Andheri East, Mumbai</div></div>
+                <div><div class="kpi-label">Drop</div><div>Kothrud, Pune</div></div>
+                <div><div class="kpi-label">Earning</div><div style="color:var(--green);font-family:var(--font-head);font-size:20px;font-weight:800;">₹6,800</div></div>
+                <button class="btn-sm" style="background:var(--red);color:#fff;border-radius:7px;margin-top:4px;" onclick="showToast('🚨 SOS sent to admin!','error')">🚨 Emergency Help</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EARNINGS -->
+      <div id="d-earnings" class="tab-d" style="display:none;">
+        <div class="dash-header"><div class="dash-greeting">My <span>Earnings</span></div></div>
+        <div class="kpi-row">
+          <div class="kpi-card"><div class="kpi-label">This Month</div><div class="kpi-val green">₹42,600</div></div>
+          <div class="kpi-card"><div class="kpi-label">Last Month</div><div class="kpi-val">₹38,200</div></div>
+          <div class="kpi-card"><div class="kpi-label">Total Trips</div><div class="kpi-val accent">187</div></div>
+          <div class="kpi-card"><div class="kpi-label">Pending Payout</div><div class="kpi-val blue">₹8,400</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title">Weekly Earnings</div></div>
+          <div class="panel-body">
+            <div class="earnings-chart">
+              <div class="bar-wrap"><div class="bar" style="height:55%;"></div><div class="bar-label">Mon</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:80%;"></div><div class="bar-label">Tue</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:40%;"></div><div class="bar-label">Wed</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:95%;background:linear-gradient(to top,var(--accent),rgba(245,166,35,0.5));"></div><div class="bar-label">Thu</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:70%;"></div><div class="bar-label">Fri</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:60%;"></div><div class="bar-label">Sat</div></div>
+              <div class="bar-wrap"><div class="bar" style="height:30%;"></div><div class="bar-label">Sun</div></div>
+            </div>
+            <button class="btn-full mt-8" style="background:var(--green);" onclick="showToast('₹8,400 payout initiated!','success')">💸 Withdraw Earnings</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTORY -->
+      <div id="d-history" class="tab-d" style="display:none;">
+        <div class="dash-header"><div class="dash-greeting">Trip <span>History</span></div></div>
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title">Completed Trips</div></div>
+          <div class="panel-body" style="padding:0;">
+            <table>
+              <thead><tr><th>Trip ID</th><th>Route</th><th>Date</th><th>Load</th><th>Earned</th><th>Rating</th></tr></thead>
+              <tbody>
+                <tr><td>#LD-9818</td><td>Mumbai→Pune</td><td>Mar 27</td><td>FMCG 5T</td><td style="color:var(--green)">₹6,800</td><td>⭐ 5.0</td></tr>
+                <tr><td>#LD-9810</td><td>Nashik→Mumbai</td><td>Mar 25</td><td>Electronics 3T</td><td style="color:var(--green)">₹5,200</td><td>⭐ 4.8</td></tr>
+                <tr><td>#LD-9802</td><td>Pune→Aurangabad</td><td>Mar 22</td><td>Agri 8T</td><td style="color:var(--green)">₹8,400</td><td>⭐ 4.7</td></tr>
+                <tr><td>#LD-9795</td><td>Mumbai→Nashik</td><td>Mar 19</td><td>FMCG 4T</td><td style="color:var(--green)">₹4,900</td><td>⭐ 4.9</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN DASHBOARD -->
+<div id="admin-dash" class="screen">
+  <nav>
+    <div class="logo">Sure<span>Ship</span></div>
+    <div class="role-badge"><div class="role-dot" style="background:var(--accent)"></div>Admin — Platform Control</div>
+    <button class="nav-btn" onclick="showScreen('landing')">Log Out</button>
+  </nav>
+  <div class="dash-main" style="padding:32px;max-width:1300px;margin:0 auto;">
+    <div class="dash-header">
+      <div class="dash-greeting">Admin <span>Dashboard</span></div>
+      <div style="font-size:13px;color:var(--muted);">March 27, 2026 · Nashik MVP Region</div>
+    </div>
+    <div class="kpi-row" style="grid-template-columns:repeat(4,1fr);">
+      <div class="kpi-card"><div class="kpi-label">Total Users</div><div class="kpi-val accent">3,842</div><div class="kpi-sub">↑ 12% this month</div></div>
+      <div class="kpi-card"><div class="kpi-label">Active Bookings</div><div class="kpi-val blue">128</div><div class="kpi-sub">Right now</div></div>
+      <div class="kpi-card"><div class="kpi-label">Revenue (MTD)</div><div class="kpi-val green">₹8.4L</div><div class="kpi-sub">↑ 22% vs last month</div></div>
+      <div class="kpi-card"><div class="kpi-label">Open Disputes</div><div class="kpi-val" style="color:var(--red)">4</div><div class="kpi-sub">Need attention</div></div>
+    </div>
+    <div class="admin-panels">
+      <div>
+        <div class="panel mb-16">
+          <div class="panel-head"><div class="panel-title">All Bookings</div><span class="live-dot">Live</span></div>
+          <div class="panel-body" style="padding:0;">
+            <table>
+              <thead><tr><th>ID</th><th>Customer</th><th>Driver</th><th>Route</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                <tr><td>#SS1041</td><td>Priya S.</td><td>Dinesh K.</td><td>Nashik→Mumbai</td><td>₹6,800</td><td><span class="badge badge-blue">In Transit</span></td><td><button class="btn-sm btn-bid" onclick="showToast('Viewing booking','info')">View</button></td></tr>
+                <tr><td>#SS1040</td><td>Amit R.</td><td>TBD</td><td>Pune→Nagpur</td><td>₹9,400</td><td><span class="badge badge-yellow">Bidding</span></td><td><button class="btn-sm btn-bid">View</button></td></tr>
+                <tr><td>#SS1042</td><td>Meena K.</td><td>Raju B.</td><td>Mumbai→Pune</td><td>₹4,200</td><td><span class="badge badge-green">Delivered</span></td><td><button class="btn-sm btn-bid">View</button></td></tr>
+                <tr><td>#SS1039</td><td>Sanjay P.</td><td>Vijay M.</td><td>Mumbai→Nashik</td><td>₹3,100</td><td><span class="badge badge-green">Delivered</span></td><td><button class="btn-sm btn-bid">View</button></td></tr>
+                <tr><td>#SS1038</td><td>Geeta M.</td><td>—</td><td>Aurangabad→Pune</td><td>—</td><td><span class="badge badge-gray">Cancelled</span></td><td><button class="btn-sm btn-bid">View</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title">Registered Users</div></div>
+          <div class="panel-body" style="padding:0;">
+            <table>
+              <thead><tr><th>Name</th><th>Role</th><th>Phone</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                <tr><td>Priya Sharma</td><td><span class="tag-pill">📦 Customer</span></td><td>+91 98765 43210</td><td><span class="badge badge-green">Active</span></td><td><button class="btn-sm btn-bid">Manage</button></td></tr>
+                <tr><td>Rajesh Patil</td><td><span class="tag-pill">🚛 Driver</span></td><td>+91 98765 11111</td><td><span class="badge badge-green">Active</span></td><td><button class="btn-sm btn-bid">Manage</button></td></tr>
+                <tr><td>Suresh Mane</td><td><span class="tag-pill">🚛 Driver</span></td><td>+91 98765 22222</td><td><span class="badge badge-yellow">Pending KYC</span></td><td><button class="btn-sm btn-accept" onclick="showToast('KYC Approved!','success')">Approve</button></td></tr>
+                <tr><td>Meena Kulkarni</td><td><span class="tag-pill">📦 Customer</span></td><td>+91 98765 33333</td><td><span class="badge badge-red">Suspended</span></td><td><button class="btn-sm btn-bid">Restore</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="panel mb-16">
+          <div class="panel-head"><div class="panel-title">Live Activity Feed</div><span class="live-dot">Now</span></div>
+          <div class="panel-body">
+            <div class="activity-item"><div class="act-icon act-green">✅</div><div><div class="act-title">Delivery confirmed — SS1042</div><div class="act-time">2 min ago</div></div></div>
+            <div class="activity-item"><div class="act-icon act-blue">📦</div><div><div class="act-title">New load posted by Amit R.</div><div class="act-time">5 min ago</div></div></div>
+            <div class="activity-item"><div class="act-icon act-yellow">🚛</div><div><div class="act-title">Driver Suresh M. went online</div><div class="act-time">8 min ago</div></div></div>
+            <div class="activity-item"><div class="act-icon act-red">⚠️</div><div><div class="act-title">Dispute raised — SS1035</div><div class="act-time">14 min ago</div></div></div>
+            <div class="activity-item"><div class="act-icon act-green">💳</div><div><div class="act-title">Payment received ₹9,400</div><div class="act-time">21 min ago</div></div></div>
+            <div class="activity-item"><div class="act-icon act-blue">👤</div><div><div class="act-title">New driver registered — KYC pending</div><div class="act-time">35 min ago</div></div></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title">Open Disputes</div></div>
+          <div class="panel-body">
+            <div style="background:var(--surface2);border:1px solid rgba(239,68,68,0.2);border-radius:8px;padding:14px;">
+              <div style="font-size:12px;color:var(--red);margin-bottom:4px;">#SS1035 · High Priority</div>
+              <div style="font-size:14px;font-weight:600;margin-bottom:4px;">Goods damaged in transit</div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Customer: Preethi J. · Driver: Kiran P.</div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn-sm btn-bid" onclick="showToast('Dispute resolved','success')" style="font-size:12px;">Resolve</button>
+                <button class="btn-sm btn-bid" style="font-size:12px;">Issue Refund</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAYMENT MODAL -->
+<div class="modal-overlay" id="pay-modal" onclick="if(event.target===this)closePayModal()">
+  <div class="modal">
+    <button class="modal-close" onclick="closePayModal()">✕</button>
+    <div class="modal-title">Secure Payment</div>
+    <div class="modal-sub">Powered by Razorpay · 256-bit encrypted</div>
+    <div class="pay-amount">₹5,900</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:6px;">Mumbai → Pune · Rajesh Patil · Heavy Truck</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:16px;">Amount held in escrow until delivery confirmed</div>
+    <div class="pay-methods">
+      <div class="pay-method sel" onclick="selPay(this)"><span class="pay-icon">💳</span>Card</div>
+      <div class="pay-method" onclick="selPay(this)"><span class="pay-icon">📱</span>UPI</div>
+      <div class="pay-method" onclick="selPay(this)"><span class="pay-icon">🏦</span>Net Banking</div>
+    </div>
+    <div class="form-group"><label>Card Number</label><input type="text" placeholder="4242 4242 4242 4242" /></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="form-group"><label>Expiry</label><input type="text" placeholder="MM/YY" /></div>
+      <div class="form-group"><label>CVV</label><input type="text" placeholder="•••" /></div>
+    </div>
+    <button class="btn-full" onclick="doPayment()">🔒 Pay ₹5,900</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  let currentRole = 'customer', authMode = 'register', otpSent = false;
+
+  function showScreen(id, mode) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (mode && id === 'auth') { authMode = mode; updateAuthUI(); }
+    window.scrollTo(0, 0);
+  }
+
+  function quickLogin(role) {
+    currentRole = role;
+    const screens = { customer: 'customer-dash', driver: 'driver-dash', admin: 'admin-dash' };
+    showScreen(screens[role]);
+    showToast('Welcome! Viewing ' + role + ' dashboard 👋', 'success');
+  }
+
+  function setRole(role, btn) {
+    currentRole = role;
+    document.querySelectorAll('.role-tab').forEach(t => t.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    document.getElementById('driver-fields').style.display = role === 'driver' ? 'block' : 'none';
+  }
+
+  function updateAuthUI() {
+    const login = authMode === 'login';
+    document.getElementById('auth-title').textContent = login ? 'Welcome Back' : 'Create Account';
+    document.getElementById('auth-sub').textContent = login ? 'Log in to your SureShip account' : "Join India's fastest logistics network";
+    document.getElementById('auth-btn').textContent = login ? 'Send OTP to Login' : 'Send OTP to Verify';
+    document.getElementById('auth-switch').innerHTML = login
+      ? 'New to SureShip? <a onclick="toggleAuthMode()">Create Account</a>'
+      : 'Already have an account? <a onclick="toggleAuthMode()">Log In</a>';
+  }
+
+  function toggleAuthMode() { authMode = authMode === 'login' ? 'register' : 'login'; updateAuthUI(); }
+
+  function sendOTP() {
+    const phone = document.getElementById('auth-phone').value;
+    if (!phone) { showToast('Please enter your phone number', 'error'); return; }
+    document.getElementById('otp-group').style.display = 'block';
+    document.getElementById('auth-btn').textContent = 'Verify & Continue';
+    otpSent = true;
+    showToast('OTP sent to ' + phone, 'success');
+  }
+
+  function doAuth() {
+    if (!otpSent) { sendOTP(); return; }
+    const otp = document.getElementById('auth-otp').value;
+    if (!otp || otp.length < 4) { showToast('Enter a valid OTP', 'error'); return; }
+    showToast('Authenticating...', 'info');
+    setTimeout(() => {
+      otpSent = false;
+      document.getElementById('otp-group').style.display = 'none';
+      document.getElementById('auth-otp').value = '';
+      quickLogin(currentRole);
+    }, 900);
+  }
+
+  function switchTab(prefix, tabId, clickedItem) {
+    document.querySelectorAll('.tab-' + prefix).forEach(t => t.style.display = 'none');
+    const el = document.getElementById(tabId);
+    if (el) el.style.display = 'block';
+    if (clickedItem) {
+      const all = clickedItem.closest('.sidebar').querySelectorAll('.sidebar-item');
+      all.forEach(s => s.classList.remove('active'));
+      clickedItem.classList.add('active');
+    }
+  }
+
+  function postLoad() {
+    showToast('🔍 Finding available trucks...', 'info');
+    setTimeout(() => showToast('✅ 3 trucks found nearby! Check drivers panel.', 'success'), 1500);
+  }
+
+  function openPayModal() { document.getElementById('pay-modal').classList.add('open'); }
+  function closePayModal() { document.getElementById('pay-modal').classList.remove('open'); }
+  function selPay(el) { document.querySelectorAll('.pay-method').forEach(m => m.classList.remove('sel')); el.classList.add('sel'); }
+  function doPayment() {
+    closePayModal();
+    showToast('⏳ Processing via Razorpay...', 'info');
+    setTimeout(() => showToast('✅ Payment of ₹5,900 successful! Booking confirmed.', 'success'), 1500);
+  }
+
+  let toastTimer;
+  function showToast(msg, type = 'info') {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = 'toast ' + type + ' show';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+  }
+</script>
+</body>
+</html>
